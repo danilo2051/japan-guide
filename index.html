@@ -1,0 +1,2836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#E60012">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="JapanGuide">
+    <meta name="description" content="Ultimate Japan travel companion with AR translation, offline maps, and premium features.">
+    <meta name="keywords" content="Japan travel, Tokyo guide, Kyoto, JR Pass, translate Japanese, AR camera">
+    <meta name="author" content="JapanGuide Team">
+    <meta name="robots" content="index, follow">
+    
+    <!-- Open Graph / Social Media -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://japanguide.app">
+    <meta property="og:title" content="JapanGuide - Your Ultimate Japan Travel Companion">
+    <meta property="og:description" content="AR Camera Translator, Offline Maps, Premium Travel Guide for Japan">
+    <meta property="og:image" content="https://japanguide.app/og-image.jpg">
+    
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://japanguide.app">
+    <meta property="twitter:title" content="JapanGuide">
+    <meta property="twitter:description" content="AR Camera Translator & Offline Maps for Japan Travel">
+    <meta property="twitter:image" content="https://japanguide.app/twitter-image.jpg">
+    
+    <title>JapanGuide - AR Camera Translator & Travel Guide</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Icons -->
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
+    <link rel="mask-icon" href="icons/safari-pinned-tab.svg" color="#E60012">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    
+    <style>
+        :root {
+            --primary: #E60012;
+            --secondary: #BC002D;
+            --accent: #FF6B6B;
+            --gold: #FFD700;
+            --dark: #1a1a2e;
+            --light: #f8f9fa;
+            --text: #2c3e50;
+            --shadow: 0 4px 20px rgba(0,0,0,0.1);
+            --radius: 16px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Noto Sans', 'Noto Sans JP', 'Noto Sans KR', 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Splash Screen para PWA */
+        .splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s;
+        }
+
+        .splash-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .splash-logo {
+            width: 120px;
+            height: 120px;
+            background: white;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            margin-bottom: 20px;
+            animation: splashPulse 1.5s ease-in-out infinite;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        @keyframes splashPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .splash-text {
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        .splash-loading {
+            margin-top: 30px;
+            width: 200px;
+            height: 4px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .splash-loading-bar {
+            height: 100%;
+            background: white;
+            width: 0%;
+            animation: loading 2s ease-out forwards;
+        }
+
+        @keyframes loading {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+
+        /* Install Banner */
+        .install-banner {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            padding: 15px 20px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.1);
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 999;
+            animation: slideUp 0.3s;
+        }
+
+        .install-banner.show {
+            display: flex;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .install-text {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .install-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .install-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .install-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(230,0,18,0.4);
+        }
+
+        .install-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #666;
+            padding: 5px;
+        }
+
+        /* Premium Badge */
+        .premium-badge {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #333;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 2px 10px rgba(255,215,0,0.4);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .premium-lock {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            z-index: 10;
+        }
+
+        /* Language Selector */
+        .lang-selector {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 50px;
+            padding: 8px;
+            box-shadow: var(--shadow);
+            display: flex;
+            gap: 5px;
+        }
+
+        .lang-btn {
+            border: none;
+            background: transparent;
+            padding: 8px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.3s;
+            color: #666;
+        }
+
+        .lang-btn.active {
+            background: var(--primary);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 40px 20px 100px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+            opacity: 0.3;
+            animation: move 20s linear infinite;
+        }
+
+        @keyframes move {
+            0% { transform: translate(0,0); }
+            100% { transform: translate(50px,50px); }
+        }
+
+        .logo {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            width: 50px;
+            height: 50px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            font-size: 1.8rem;
+        }
+
+        .tagline {
+            font-size: 1.1rem;
+            opacity: 0.95;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .user-status {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .user-status:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .user-status.premium {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #333;
+            font-weight: 700;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1200px;
+            margin: -60px auto 0;
+            padding: 0 20px 40px;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Premium Banner */
+        .premium-banner {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            border-radius: var(--radius);
+            padding: 20px 25px;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+            box-shadow: 0 10px 30px rgba(255,215,0,0.3);
+        }
+
+        .premium-banner-text h3 {
+            font-size: 1.2rem;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .premium-banner-text p {
+            color: #555;
+            font-size: 0.9rem;
+        }
+
+        .premium-price {
+            text-align: center;
+        }
+
+        .price-tag {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .price-period {
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .btn-premium {
+            background: #333;
+            color: #FFD700;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+
+        .btn-premium:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        /* Camera Button */
+        .camera-translator-btn {
+            position: fixed;
+            bottom: 100px;
+            right: 20px;
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            border-radius: 50%;
+            border: none;
+            color: white;
+            font-size: 1.8rem;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(230,0,18,0.4);
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .camera-translator-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 30px rgba(230,0,18,0.6);
+        }
+
+        .camera-translator-btn.premium-locked {
+            background: linear-gradient(135deg, #666 0%, #999 100%);
+            animation: none;
+        }
+
+        /* Camera Modal */
+        .camera-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 5000;
+            overflow: hidden;
+        }
+
+        .camera-modal.active {
+            display: block;
+        }
+
+        .camera-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        #cameraVideo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #cameraCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .ar-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .ar-text-box {
+            position: absolute;
+            background: rgba(230, 0, 18, 0.9);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            border: 2px solid white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            max-width: 200px;
+            word-wrap: break-word;
+            animation: popIn 0.3s ease-out;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .ar-original {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-bottom: 4px;
+            border-bottom: 1px solid rgba(255,255,255,0.3);
+            padding-bottom: 4px;
+        }
+
+        .ar-translated {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .camera-controls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 20;
+            align-items: center;
+        }
+
+        .camera-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 4px solid white;
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+            transition: all 0.3s;
+        }
+
+        .camera-btn:hover {
+            background: rgba(255,255,255,0.4);
+            transform: scale(1.1);
+        }
+
+        .camera-btn.capture {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border: 4px solid var(--primary);
+            color: var(--primary);
+            font-size: 2rem;
+        }
+
+        .camera-btn.capture:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .camera-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background: rgba(0,0,0,0.5);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .camera-close:hover {
+            background: rgba(230,0,18,0.8);
+            transform: rotate(90deg);
+        }
+
+        .camera-lang-selector {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(10px);
+            padding: 10px 15px;
+            border-radius: 25px;
+            color: white;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+        }
+
+        .camera-lang-selector select {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            cursor: pointer;
+        }
+
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            animation: scan 3s linear infinite;
+            z-index: 15;
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+        @keyframes scan {
+            0% { top: 0; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        .target-frame {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 250px;
+            height: 150px;
+            border: 2px dashed rgba(255,255,255,0.5);
+            border-radius: 10px;
+            z-index: 15;
+        }
+
+        .target-frame::before,
+        .target-frame::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-color: var(--primary);
+            border-style: solid;
+        }
+
+        .target-frame::before {
+            top: -2px;
+            left: -2px;
+            border-width: 3px 0 0 3px;
+        }
+
+        .target-frame::after {
+            bottom: -2px;
+            right: -2px;
+            border-width: 0 3px 3px 0;
+        }
+
+        .flash {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 100;
+            transition: opacity 0.1s;
+        }
+
+        .flash.active {
+            opacity: 1;
+        }
+
+        /* Quick Actions */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .action-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 20px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            position: relative;
+        }
+
+        .action-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+        }
+
+        .action-card.premium-locked {
+            opacity: 0.8;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        }
+
+        .action-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .action-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text);
+        }
+
+        /* Sections */
+        .section {
+            background: white;
+            border-radius: var(--radius);
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: var(--shadow);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Destinations Grid */
+        .destinations-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .destination-card {
+            position: relative;
+            border-radius: var(--radius);
+            overflow: hidden;
+            height: 300px;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .destination-card:hover {
+            transform: scale(1.02);
+        }
+
+        .destination-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .destination-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+            padding: 20px;
+            color: white;
+        }
+
+        .destination-name {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .destination-desc {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .destination-tag {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: var(--primary);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        /* Translator Section */
+        .translator-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: var(--radius);
+            padding: 25px;
+            color: white;
+        }
+
+        .translator-input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .translator-textarea {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            resize: vertical;
+            min-height: 100px;
+            font-family: inherit;
+        }
+
+        .translator-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: white;
+            color: #667eea;
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 2px solid white;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        /* Transport Section */
+        .transport-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .transport-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .transport-card:hover {
+            border-color: var(--primary);
+            background: #fff5f5;
+        }
+
+        .transport-icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .transport-name {
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .transport-price {
+            color: var(--primary);
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .affiliate-tag {
+            position: absolute;
+            top: -8px;
+            right: 10px;
+            background: #28a745;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        /* Food Section */
+        .food-categories {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .food-chip {
+            padding: 10px 20px;
+            background: #f0f0f0;
+            border-radius: 25px;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .food-chip.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .food-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .food-card {
+            background: #f8f9fa;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: transform 0.3s;
+            position: relative;
+        }
+
+        .food-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow);
+        }
+
+        .food-img {
+            width: 100%;
+            height: 180px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+        }
+
+        .food-info {
+            padding: 15px;
+        }
+
+        .food-name {
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .food-location {
+            font-size: 0.85rem;
+            color: #666;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* Emergency Section */
+        .emergency-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .emergency-card {
+            background: #fff5f5;
+            border-left: 4px solid var(--primary);
+            padding: 20px;
+            border-radius: 0 12px 12px 0;
+        }
+
+        .emergency-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        .emergency-label {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .emergency-desc {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        /* Map Container */
+        #map {
+            height: 400px;
+            border-radius: var(--radius);
+            margin-top: 20px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: var(--radius);
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            animation: slideUp 0.3s;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 30px;
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-body {
+            padding: 30px;
+        }
+
+        .info-list {
+            list-style: none;
+        }
+
+        .info-list li {
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+        }
+
+        .info-icon {
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        /* Offline Indicator */
+        .offline-indicator {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            z-index: 1500;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .offline-indicator.show {
+            display: flex;
+        }
+
+        /* Gamification */
+        .gamification-bar {
+            background: #e0e0e0;
+            height: 8px;
+            border-radius: 4px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+
+        .gamification-progress {
+            background: linear-gradient(90deg, var(--primary) 0%, #FFD700 100%);
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s;
+        }
+
+        /* Payment Form */
+        .payment-form {
+            display: grid;
+            gap: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .form-group input {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .payment-methods {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .payment-method {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .payment-method.active {
+            border-color: var(--primary);
+            background: #fff5f5;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #333;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 30px;
+            z-index: 3000;
+            opacity: 0;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .toast.premium {
+            background: linear-gradient(90deg, #FFD700, #FFA500);
+            color: #333;
+            font-weight: 700;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .lang-selector {
+                top: 10px;
+                right: 10px;
+                padding: 5px;
+            }
+            
+            .lang-btn {
+                padding: 6px 8px;
+                font-size: 11px;
+            }
+            
+            .logo {
+                font-size: 1.8rem;
+            }
+            
+            .quick-actions {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .premium-banner {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .camera-translator-btn {
+                width: 60px;
+                height: 60px;
+                font-size: 1.5rem;
+                bottom: 80px;
+            }
+
+            .camera-controls {
+                bottom: 20px;
+            }
+
+            .camera-btn {
+                width: 60px;
+                height: 60px;
+            }
+
+            .camera-btn.capture {
+                width: 70px;
+                height: 70px;
+            }
+
+            .install-banner {
+                padding: 10px 15px;
+            }
+
+            .install-text h4 {
+                font-size: 0.9rem;
+            }
+
+            .install-text p {
+                font-size: 0.75rem;
+            }
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Share Button */
+        .share-btn {
+            position: fixed;
+            bottom: 180px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background: white;
+            border-radius: 50%;
+            border: none;
+            color: var(--primary);
+            font-size: 1.3rem;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            z-index: 998;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .share-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        /* Review Prompt */
+        .review-prompt {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            z-index: 4000;
+            text-align: center;
+            max-width: 90%;
+            width: 350px;
+            transition: transform 0.3s;
+        }
+
+        .review-prompt.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .review-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 3999;
+            display: none;
+        }
+
+        .review-overlay.show {
+            display: block;
+        }
+
+        .stars {
+            font-size: 2rem;
+            color: #FFD700;
+            margin: 15px 0;
+            cursor: pointer;
+        }
+
+        .star {
+            transition: transform 0.2s;
+        }
+
+        .star:hover {
+            transform: scale(1.2);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Splash Screen -->
+    <div class="splash-screen" id="splashScreen">
+        <div class="splash-logo">⛩️</div>
+        <div class="splash-text">JapanGuide</div>
+        <div class="splash-loading">
+            <div class="splash-loading-bar"></div>
+        </div>
+    </div>
+
+    <!-- Install Banner -->
+    <div class="install-banner" id="installBanner">
+        <div class="install-text">
+            <div class="install-icon">⛩️</div>
+            <div>
+                <h4 style="margin: 0; font-size: 1rem;">Install JapanGuide</h4>
+                <p style="margin: 0; font-size: 0.85rem; color: #666;">Add to home screen for offline access</p>
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <button class="install-btn" onclick="installApp()">Install</button>
+            <button class="install-close" onclick="dismissInstall()">✕</button>
+        </div>
+    </div>
+
+    <!-- Language Selector -->
+    <div class="lang-selector">
+        <button class="lang-btn active" onclick="changeLang('en')" data-lang="en">EN</button>
+        <button class="lang-btn" onclick="changeLang('es')" data-lang="es">ES</button>
+        <button class="lang-btn" onclick="changeLang('pt')" data-lang="pt">PT</button>
+        <button class="lang-btn" onclick="changeLang('ko')" data-lang="ko">한국어</button>
+        <button class="lang-btn" onclick="changeLang('zh')" data-lang="zh">中文</button>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="user-status" id="userStatus" onclick="openModal('subscription')">
+            <span id="userStatusIcon">👤</span>
+            <span id="userStatusText">FREE</span>
+        </div>
+        <div class="logo">
+            <div class="logo-icon">⛩️</div>
+            <span data-i18n="appName">JapanGuide</span>
+            <span class="premium-badge" id="premiumBadge" style="display: none;">
+                ⭐ PREMIUM
+            </span>
+        </div>
+        <p class="tagline" data-i18n="tagline">Your ultimate companion for exploring the Land of the Rising Sun</p>
+    </header>
+
+    <!-- Share Button -->
+    <button class="share-btn" onclick="shareApp()" title="Share App">
+        📤
+    </button>
+
+    <!-- Camera Button -->
+    <button class="camera-translator-btn" id="cameraBtn" onclick="openCamera()" title="AR Camera Translator">
+        📷
+    </button>
+
+    <!-- Camera Modal -->
+    <div class="camera-modal" id="cameraModal">
+        <div class="camera-container">
+            <video id="cameraVideo" autoplay playsinline></video>
+            <canvas id="cameraCanvas"></canvas>
+            <div class="ar-overlay" id="arOverlay"></div>
+            <div class="scan-line" id="scanLine"></div>
+            <div class="target-frame"></div>
+            <div class="flash" id="flash"></div>
+            
+            <div class="camera-lang-selector">
+                <span>🌐</span>
+                <select id="cameraLangSelect" onchange="changeCameraLang()">
+                    <option value="en">English</option>
+                    <option value="es">Español</option>
+                    <option value="pt">Português</option>
+                    <option value="ko">한국어</option>
+                    <option value="zh">中文</option>
+                </select>
+            </div>
+            
+            <button class="camera-close" onclick="closeCamera()">✕</button>
+            
+            <div class="camera-controls">
+                <button class="camera-btn" onclick="toggleFlash()" title="Flash">
+                    ⚡
+                </button>
+                <button class="camera-btn capture" onclick="captureAndTranslate()" title="Capture & Translate">
+                    📸
+                </button>
+                <button class="camera-btn" onclick="switchCamera()" title="Switch Camera">
+                    🔄
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Review Prompt -->
+    <div class="review-overlay" id="reviewOverlay" onclick="closeReview()"></div>
+    <div class="review-prompt" id="reviewPrompt">
+        <h3>Enjoying JapanGuide?</h3>
+        <p>Rate your experience and help other travelers!</p>
+        <div class="stars" onclick="submitReview()">
+            <span class="star">⭐</span>
+            <span class="star">⭐</span>
+            <span class="star">⭐</span>
+            <span class="star">⭐</span>
+            <span class="star">⭐</span>
+        </div>
+        <button class="btn-premium" style="width: 100%; margin-top: 15px;" onclick="submitReview()">
+            Rate on App Store
+        </button>
+        <button style="background: none; border: none; color: #666; margin-top: 10px; cursor: pointer;" onclick="closeReview()">
+            Maybe later
+        </button>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+
+        <!-- Premium Banner -->
+        <div class="premium-banner" id="premiumBanner">
+            <div class="premium-banner-text">
+                <h3 data-i18n="upgradeTitle">⭐ Upgrade to Premium</h3>
+                <p data-i18n="upgradeDesc">Unlock AR Camera Translator, offline maps, AI translator & more!</p>
+            </div>
+            <div class="premium-price">
+                <div class="price-tag">$4.99</div>
+                <div class="price-period" data-i18n="perMonth">/month</div>
+            </div>
+            <button class="btn-premium" onclick="openModal('payment')" data-i18n="upgradeNow">
+                Upgrade Now
+            </button>
+        </div>
+
+        <!-- Gamification -->
+        <div class="section" id="gamificationSection" style="display: none;">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <span>🏆</span>
+                    <span data-i18n="yourRewards">Your Rewards</span>
+                </h2>
+                <span class="premium-badge">PREMIUM</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <div>
+                    <div style="font-size: 0.9rem; color: #666;">Loyalty Points</div>
+                    <div style="font-size: 1.5rem; font-weight: 700; color: #FFD700;">2,450 pts</div>
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-size: 0.9rem; color: #666;">Next Reward</div>
+                    <div style="font-weight: 700;">Free JR Pass Day</div>
+                </div>
+            </div>
+            <div class="gamification-bar">
+                <div class="gamification-progress" style="width: 65%;"></div>
+            </div>
+            <p style="text-align: center; font-size: 0.85rem; color: #666;">550 more points to unlock free JR Pass day!</p>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+            <div class="action-card" onclick="openModal('emergency')">
+                <div class="action-icon">🚨</div>
+                <div class="action-title" data-i18n="emergency">Emergency</div>
+            </div>
+            <div class="action-card" onclick="checkPremium('translate')">
+                <div class="action-icon">🌐</div>
+                <div class="action-title" data-i18n="translate">Translate</div>
+                <div class="premium-lock" id="translatorLock" style="display: none;">🔒</div>
+            </div>
+            <div class="action-card" onclick="openModal('transport')">
+                <div class="action-icon">🚅</div>
+                <div class="action-title" data-i18n="transport">Transport</div>
+            </div>
+            <div class="action-card" onclick="checkPremium('offline')">
+                <div class="action-icon">📱</div>
+                <div class="action-title" data-i18n="offlineMaps">Offline Maps</div>
+                <div class="premium-lock" id="offlineLock" style="display: none;">🔒</div>
+            </div>
+            <div class="action-card premium-locked" onclick="checkPremium('concierge')">
+                <div class="action-icon">🤵</div>
+                <div class="action-title" data-i18n="concierge">AI Concierge</div>
+                <div class="premium-lock">🔒</div>
+            </div>
+            <div class="action-card premium-locked" onclick="checkPremium('deals')">
+                <div class="action-icon">🏷️</div>
+                <div class="action-title" data-i18n="exclusiveDeals">Exclusive Deals</div>
+                <div class="premium-lock">🔒</div>
+            </div>
+        </div>
+
+        <!-- Popular Destinations -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <span>📍</span>
+                    <span data-i18n="destinations">Popular Destinations</span>
+                </h2>
+            </div>
+            <div class="destinations-grid">
+                <div class="destination-card" onclick="showDestination('tokyo')">
+                    <img src="https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=800" alt="Tokyo" class="destination-img" loading="lazy">
+                    <div class="destination-tag" data-i18n="mustSee">Must See</div>
+                    <div class="destination-overlay">
+                        <div class="destination-name">Tokyo</div>
+                        <div class="destination-desc" data-i18n="tokyoDesc">Modern metropolis with traditional temples</div>
+                    </div>
+                </div>
+                <div class="destination-card" onclick="showDestination('kyoto')">
+                    <img src="https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=800" alt="Kyoto" class="destination-img" loading="lazy">
+                    <div class="destination-tag" data-i18n="culture">Culture</div>
+                    <div class="destination-overlay">
+                        <div class="destination-name">Kyoto</div>
+                        <div class="destination-desc" data-i18n="kyotoDesc">Ancient capital with 2,000+ temples</div>
+                    </div>
+                </div>
+                <div class="destination-card" onclick="showDestination('osaka')">
+                    <img src="https://images.unsplash.com/photo-1590559899731-a382839e5549?w=800" alt="Osaka" class="destination-img" loading="lazy">
+                    <div class="destination-tag" data-i18n="foodie">Foodie</div>
+                    <div class="destination-overlay">
+                        <div class="destination-name">Osaka</div>
+                        <div class="destination-desc" data-i18n="osakaDesc">Japan's kitchen and comedy capital</div>
+                    </div>
+                </div>
+                <div class="destination-card" onclick="checkPremium('hokkaido')">
+                    <img src="https://images.unsplash.com/photo-1542051841857-5f90071e7989?w=800" alt="Hokkaido" class="destination-img" loading="lazy">
+                    <div class="destination-tag" data-i18n="nature">Nature</div>
+                    <div class="destination-overlay">
+                        <div class="destination-name">Hokkaido</div>
+                        <div class="destination-desc" data-i18n="hokkaidoDesc">Pristine nature and winter sports</div>
+                    </div>
+                    <div class="premium-lock" id="hokkaidoLock" style="display: none;">🔒</div>
+                </div>
+                <div class="destination-card" onclick="checkPremium('okinawa')">
+                    <img src="https://images.unsplash.com/photo-1576675466969-38eeae4b41f6?w=800" alt="Okinawa" class="destination-img" loading="lazy">
+                    <div class="destination-tag" data-i18n="beach">Beach</div>
+                    <div class="destination-overlay">
+                        <div class="destination-name">Okinawa</div>
+                        <div class="destination-desc" data-i18n="okinawaDesc">Tropical paradise with crystal waters</div>
+                    </div>
+                    <div class="premium-lock" id="okinawaLock" style="display: none;">🔒</div>
+                </div>
+                <div class="destination-card" onclick="showDestination('fuji')">
+                    <img src="https://images.unsplash.com/photo-1490806843957-31f4c9a91c65?w=800" alt="Mt. Fuji" class="destination-img" loading="lazy">
+                    <div class="destination-tag" data-i18n="iconic">Iconic</div>
+                    <div class="destination-overlay">
+                        <div class="destination-name">Mt. Fuji</div>
+                        <div class="destination-desc" data-i18n="fujiDesc">Japan's sacred symbol</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Interactive Map -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <span>🗺️</span>
+                    <span data-i18n="exploreMap">Explore Map</span>
+                </h2>
+            </div>
+            <div id="map"></div>
+        </section>
+
+        <!-- Food & Dining -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <span>🍜</span>
+                    <span data-i18n="food">Food & Dining</span>
+                </h2>
+            </div>
+            <div class="food-categories">
+                <div class="food-chip active" onclick="filterFood('all')" data-i18n="all">All</div>
+                <div class="food-chip" onclick="filterFood('ramen')" data-i18n="ramen">Ramen</div>
+                <div class="food-chip" onclick="filterFood('sushi')" data-i18n="sushi">Sushi</div>
+                <div class="food-chip" onclick="filterFood('tempura')" data-i18n="tempura">Tempura</div>
+                <div class="food-chip" onclick="filterFood('street')" data-i18n="streetFood">Street Food</div>
+            </div>
+            <div class="food-grid" id="foodGrid"></div>
+        </section>
+
+        <!-- Transport Guide -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <span>🎫</span>
+                    <span data-i18n="transportGuide">Transport Guide</span>
+                </h2>
+            </div>
+            <div class="transport-options">
+                <div class="transport-card" onclick="openAffiliate('jrpas')">
+                    <span class="affiliate-tag">BOOK NOW</span>
+                    <div class="transport-icon">🚄</div>
+                    <div class="transport-name" data-i18n="jrPass">JR Pass</div>
+                    <div class="transport-price" data-i18n="jrPassPrice">From ¥29,650</div>
+                </div>
+                <div class="transport-card" onclick="openAffiliate('iccard')">
+                    <div class="transport-icon">💳</div>
+                    <div class="transport-name" data-i18n="icCard">IC Card</div>
+                    <div class="transport-price" data-i18n="icCardPrice">¥2,000 deposit</div>
+                </div>
+                <div class="transport-card" onclick="openAffiliate('subway')">
+                    <div class="transport-icon">🚇</div>
+                    <div class="transport-name" data-i18n="subway">Subway Pass</div>
+                    <div class="transport-price" data-i18n="subwayPrice">¥800/day</div>
+                </div>
+                <div class="transport-card" onclick="openAffiliate('bus')">
+                    <span class="affiliate-tag">SAVE 15%</span>
+                    <div class="transport-icon">🚌</div>
+                    <div class="transport-name" data-i18n="bus">Highway Bus</div>
+                    <div class="transport-price" data-i18n="busPrice">From ¥3,000</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Cultural Tips -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <span>🎌</span>
+                    <span data-i18n="cultureTips">Cultural Tips</span>
+                </h2>
+            </div>
+            <ul class="info-list">
+                <li>
+                    <span class="info-icon">🙇</span>
+                    <div>
+                        <div class="emergency-label" data-i18n="bowing">Bowing</div>
+                        <div class="emergency-desc" data-i18n="bowingDesc">A slight bow (15°) is standard greeting. Deeper bows (30-45°) show more respect.</div>
+                    </div>
+                </li>
+                <li>
+                    <span class="info-icon">👟</span>
+                    <div>
+                        <div class="emergency-label" data-i18n="shoes">Shoes Off</div>
+                        <div class="emergency-desc" data-i18n="shoesDesc">Remove shoes when entering homes, temples, and some restaurants. Watch for raised floors.</div>
+                    </div>
+                </li>
+                <li>
+                    <span class="info-icon">🗣️</span>
+                    <div>
+                        <div class="emergency-label" data-i18n="quiet">Keep Quiet</div>
+                        <div class="emergency-desc" data-i18n="quietDesc">Speak softly on trains and in public places. Phone calls are discouraged on public transport.</div>
+                    </div>
+                </li>
+                <li>
+                    <span class="info-icon">💴</span>
+                    <div>
+                        <div class="emergency-label" data-i18n="cash">Cash is King</div>
+                        <div class="emergency-desc" data-i18n="cashDesc">Many places don't accept cards. Carry cash and use 7-Eleven ATMs for withdrawals.</div>
+                    </div>
+                </li>
+                <li>
+                    <span class="info-icon">🚫</span>
+                    <div>
+                        <div class="emergency-label" data-i18n="tipping">No Tipping</div>
+                        <div class="emergency-desc" data-i18n="tippingDesc">Tipping is not customary and can be considered rude. Excellent service is expected as standard.</div>
+                    </div>
+                </li>
+            </ul>
+        </section>
+
+        <!-- Emergency Info -->
+        <section class="section" style="background: linear-gradient(135deg, #fff5f5 0%, #ffe0e0 100%); border: 2px solid var(--primary);">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <span>🆘</span>
+                    <span data-i18n="emergencyInfo">Emergency Information</span>
+                </h2>
+            </div>
+            <div class="emergency-grid">
+                <div class="emergency-card">
+                    <div class="emergency-number">110</div>
+                    <div class="emergency-label" data-i18n="police">Police</div>
+                    <div class="emergency-desc" data-i18n="policeDesc">For crimes, accidents, and emergencies</div>
+                </div>
+                <div class="emergency-card">
+                    <div class="emergency-number">119</div>
+                    <div class="emergency-label" data-i18n="ambulance">Ambulance/Fire</div>
+                    <div class="emergency-desc" data-i18n="ambulanceDesc">For medical emergencies and fires</div>
+                </div>
+                <div class="emergency-card">
+                    <div class="emergency-number">118</div>
+                    <div class="emergency-label" data-i18n="coastguard">Coast Guard</div>
+                    <div class="emergency-desc" data-i18n="coastguardDesc">For maritime accidents and drowning</div>
+                </div>
+                <div class="emergency-card">
+                    <div class="emergency-number">050-3816-2787</div>
+                    <div class="emergency-label" data-i18n="touristHotline">Tourist Hotline</div>
+                    <div class="emergency-desc" data-i18n="touristHotlineDesc">24/7 English support for tourists</div>
+                </div>
+            </div>
+            <div style="margin-top: 20px; padding: 15px; background: white; border-radius: 12px; border-left: 4px solid #ff9800;">
+                <strong data-i18n="disasterAlert">Disaster Alert:</strong> <span data-i18n="disasterDesc">Download the Safety tips app for real-time earthquake, tsunami, and weather alerts in multiple languages.</span>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Offline Indicator -->
+    <div class="offline-indicator" id="offlineIndicator">
+        <span>📴</span>
+        <span data-i18n="offline">You're offline. Some features may be limited.</span>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">
+        <span id="toastIcon">✓</span>
+        <span id="toastMessage">Success!</span>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button class="modal-close" onclick="closeModal()">✕</button>
+                <h2 id="modalTitle">Title</h2>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <script>
+        // Translations
+        const translations = {
+            en: {
+                appName: "JapanGuide",
+                tagline: "Your ultimate companion for exploring the Land of the Rising Sun",
+                upgradeTitle: "⭐ Upgrade to Premium",
+                upgradeDesc: "Unlock AR Camera Translator, offline maps, AI translator & more!",
+                perMonth: "/month",
+                upgradeNow: "Upgrade Now",
+                yourRewards: "Your Rewards",
+                emergency: "Emergency",
+                translate: "Translate",
+                transport: "Transport",
+                offlineMaps: "Offline Maps",
+                concierge: "AI Concierge",
+                exclusiveDeals: "Exclusive Deals",
+                destinations: "Popular Destinations",
+                mustSee: "Must See",
+                culture: "Culture",
+                foodie: "Foodie",
+                nature: "Nature",
+                beach: "Beach",
+                iconic: "Iconic",
+                tokyoDesc: "Modern metropolis with traditional temples",
+                kyotoDesc: "Ancient capital with 2,000+ temples",
+                osakaDesc: "Japan's kitchen and comedy capital",
+                hokkaidoDesc: "Pristine nature and winter sports",
+                okinawaDesc: "Tropical paradise with crystal waters",
+                fujiDesc: "Japan's sacred symbol",
+                exploreMap: "Explore Map",
+                food: "Food & Dining",
+                all: "All",
+                ramen: "Ramen",
+                sushi: "Sushi",
+                tempura: "Tempura",
+                streetFood: "Street Food",
+                transportGuide: "Transport Guide",
+                jrPass: "JR Pass",
+                jrPassPrice: "From ¥29,650",
+                icCard: "IC Card",
+                icCardPrice: "¥2,000 deposit",
+                subway: "Subway Pass",
+                subwayPrice: "¥800/day",
+                bus: "Highway Bus",
+                busPrice: "From ¥3,000",
+                cultureTips: "Cultural Tips",
+                bowing: "Bowing",
+                bowingDesc: "A slight bow (15°) is standard greeting. Deeper bows (30-45°) show more respect.",
+                shoes: "Shoes Off",
+                shoesDesc: "Remove shoes when entering homes, temples, and some restaurants. Watch for raised floors.",
+                quiet: "Keep Quiet",
+                quietDesc: "Speak softly on trains and in public places. Phone calls are discouraged on public transport.",
+                cash: "Cash is King",
+                cashDesc: "Many places don't accept cards. Carry cash and use 7-Eleven ATMs for withdrawals.",
+                tipping: "No Tipping",
+                tippingDesc: "Tipping is not customary and can be considered rude. Excellent service is expected as standard.",
+                emergencyInfo: "Emergency Information",
+                police: "Police",
+                policeDesc: "For crimes, accidents, and emergencies",
+                ambulance: "Ambulance/Fire",
+                ambulanceDesc: "For medical emergencies and fires",
+                coastguard: "Coast Guard",
+                coastguardDesc: "For maritime accidents and drowning",
+                touristHotline: "Tourist Hotline",
+                touristHotlineDesc: "24/7 English support for tourists",
+                disasterAlert: "Disaster Alert:",
+                disasterDesc: "Download the Safety tips app for real-time earthquake, tsunami, and weather alerts in multiple languages.",
+                offline: "You're offline. Some features may be limited.",
+                premiumOnly: "⭐ Premium Feature",
+                subscribeToAccess: "Subscribe to Premium ($4.99/month) to unlock AR Camera Translator!",
+                paymentTitle: "Complete Payment",
+                payNow: "Pay $4.99 Now",
+                paymentSuccess: "🎉 Welcome to Premium! AR Camera unlocked!",
+                affiliateTracked: "Opening partner site... You'll earn cashback!",
+                cameraTitle: "AR Camera Translator",
+                cameraDesc: "Point your camera at Japanese text to translate instantly",
+                captureTranslate: "Capture & Translate",
+                processing: "Processing image...",
+                translationComplete: "Translation complete! Found 3 text areas."
+            },
+            es: {
+                appName: "GuíaJapón",
+                tagline: "Tu compañero definitivo para explorar la Tierra del Sol Naciente",
+                upgradeTitle: "⭐ Actualiza a Premium",
+                upgradeDesc: "¡Desbloquea Traductor AR Cámara, mapas offline, traductor IA y más!",
+                perMonth: "/mes",
+                upgradeNow: "Actualizar Ahora",
+                yourRewards: "Tus Recompensas",
+                emergency: "Emergencia",
+                translate: "Traducir",
+                transport: "Transporte",
+                offlineMaps: "Mapas Offline",
+                concierge: "Conserje IA",
+                exclusiveDeals: "Ofertas Exclusivas",
+                destinations: "Destinos Populares",
+                mustSee: "Imperdible",
+                culture: "Cultura",
+                foodie: "Gastronomía",
+                nature: "Naturaleza",
+                beach: "Playa",
+                iconic: "Icónico",
+                tokyoDesc: "Metrópolis moderna con templos tradicionales",
+                kyotoDesc: "Capital antigua con 2,000+ templos",
+                osakaDesc: "Capital gastronómica y de la comedia",
+                hokkaidoDesc: "Naturaleza prístina y deportes de invierno",
+                okinawaDesc: "Paraíso tropical con aguas cristalinas",
+                fujiDesc: "Símbolo sagrado de Japón",
+                exploreMap: "Explorar Mapa",
+                food: "Comida y Restaurantes",
+                all: "Todo",
+                ramen: "Ramen",
+                sushi: "Sushi",
+                tempura: "Tempura",
+                streetFood: "Comida Callejera",
+                transportGuide: "Guía de Transporte",
+                jrPass: "Pase JR",
+                jrPassPrice: "Desde ¥29,650",
+                icCard: "Tarjeta IC",
+                icCardPrice: "Depósito ¥2,000",
+                subway: "Pase de Metro",
+                subwayPrice: "¥800/día",
+                bus: "Autobús",
+                busPrice: "Desde ¥3,000",
+                cultureTips: "Consejos Culturales",
+                bowing: "Reverencia",
+                bowingDesc: "Una ligera reverencia (15°) es el saludo estándar. Reverencias más profundas (30-45°) muestran más respeto.",
+                shoes: "Quitarse Zapatos",
+                shoesDesc: "Quítese los zapatos al entrar a casas, templos y algunos restaurantes. Observe los pisos elevados.",
+                quiet: "Silencio",
+                quietDesc: "Hable bajo en trenes y lugares públicos. Las llamadas telefónicas no se recomiendan en transporte público.",
+                cash: "Efectivo",
+                cashDesc: "Muchos lugares no aceptan tarjetas. Lleve efectivo y use cajeros de 7-Eleven.",
+                tipping: "No Propinas",
+                tippingDesc: "Las propinas no son costumbre y pueden considerarse groseras. Se espera un servicio excelente.",
+                emergencyInfo: "Información de Emergencia",
+                police: "Policía",
+                policeDesc: "Para crímenes, accidentes y emergencias",
+                ambulance: "Ambulancia/Bomberos",
+                ambulanceDesc: "Para emergencias médicas e incendios",
+                coastguard: "Guardacostas",
+                coastguardDesc: "Para accidentes marítimos y ahogamientos",
+                touristHotline: "Línea Turística",
+                touristHotlineDesc: "Soporte 24/7 en inglés para turistas",
+                disasterAlert: "Alerta de Desastre:",
+                disasterDesc: "Descargue la app Safety tips para alertas de terremotos, tsunamis y clima en varios idiomas.",
+                offline: "Estás desconectado. Algunas funciones pueden estar limitadas.",
+                premiumOnly: "⭐ Función Premium",
+                subscribeToAccess: "¡Suscríbete a Premium ($4.99/mes) para desbloquear Traductor AR Cámara!",
+                paymentTitle: "Completar Pago",
+                payNow: "Pagar $4.99 Ahora",
+                paymentSuccess: "🎉 ¡Bienvenido a Premium! ¡Cámara AR desbloqueada!"
+            },
+            pt: {
+                appName: "GuiaJapão",
+                tagline: "Seu companheiro definitivo para explorar a Terra do Sol Nascente",
+                upgradeTitle: "⭐ Upgrade para Premium",
+                upgradeDesc: "Desbloqueie Tradutor AR Câmera, mapas offline, tradutor IA e mais!",
+                perMonth: "/mês",
+                upgradeNow: "Fazer Upgrade",
+                yourRewards: "Suas Recompensas",
+                emergency: "Emergência",
+                translate: "Traduzir",
+                transport: "Transporte",
+                offlineMaps: "Mapas Offline",
+                concierge: "Concierge IA",
+                exclusiveDeals: "Ofertas Exclusivas",
+                destinations: "Destinos Populares",
+                mustSee: "Imperdível",
+                culture: "Cultura",
+                foodie: "Gastronomia",
+                nature: "Natureza",
+                beach: "Praia",
+                iconic: "Icônico",
+                tokyoDesc: "Metrópole moderna com templos tradicionais",
+                kyotoDesc: "Capital antiga com 2,000+ templos",
+                osakaDesc: "Capital gastronômica e da comédia",
+                hokkaidoDesc: "Natureza intocada e esportes de inverno",
+                okinawaDesc: "Paraíso tropical com águas cristalinas",
+                fujiDesc: "Símbolo sagrado do Japão",
+                exploreMap: "Explorar Mapa",
+                food: "Comida e Restaurantes",
+                all: "Tudo",
+                ramen: "Ramen",
+                sushi: "Sushi",
+                tempura: "Tempura",
+                streetFood: "Comida de Rua",
+                transportGuide: "Guia de Transporte",
+                jrPass: "Passe JR",
+                jrPassPrice: "A partir de ¥29,650",
+                icCard: "Cartão IC",
+                icCardPrice: "Depósito ¥2,000",
+                subway: "Passe de Metrô",
+                subwayPrice: "¥800/dia",
+                bus: "Ônibus",
+                busPrice: "A partir de ¥3,000",
+                cultureTips: "Dicas Culturais",
+                bowing: "Reverência",
+                bowingDesc: "Uma leve reverência (15°) é o cumprimento padrão. Reverências mais profundas (30-45°) mostram mais respeito.",
+                shoes: "Tirar Sapatos",
+                shoesDesc: "Tire os sapatos ao entrar em casas, templos e alguns restaurantes. Observe os pisos elevados.",
+                quiet: "Silêncio",
+                quietDesc: "Fale baixo em trens e lugares públicos. Ligações telefônicas são desencorajadas no transporte público.",
+                cash: "Dinheiro",
+                cashDesc: "Muitos lugares não aceitam cartões. Leve dinheiro e use caixas do 7-Eleven.",
+                tipping: "Sem Gorjeta",
+                tippingDesc: "Gorjetas não são costume e podem ser consideradas grosseiras. Serviço excelente é esperado.",
+                emergencyInfo: "Informações de Emergência",
+                police: "Polícia",
+                policeDesc: "Para crimes, acidentes e emergências",
+                ambulance: "Ambulância/Bombeiros",
+                ambulanceDesc: "Para emergências médicas e incêndios",
+                coastguard: "Guarda Costeira",
+                coastguardDesc: "Para acidentes marítimos e afogamentos",
+                touristHotline: "Linha Turística",
+                touristHotlineDesc: "Suporte 24/7 em inglês para turistas",
+                disasterAlert: "Alerta de Desastre:",
+                disasterDesc: "Baixe o app Safety tips para alertas de terremotos, tsunamis e clima em vários idiomas.",
+                offline: "Você está offline. Algumas funções podem estar limitadas.",
+                premiumOnly: "⭐ Recurso Premium",
+                subscribeToAccess: "Assine o Premium ($4.99/mês) para desbloquear Tradutor AR Câmera!",
+                paymentTitle: "Completar Pagamento",
+                payNow: "Pagar $4.99 Agora",
+                paymentSuccess: "🎉 Bem-vindo ao Premium! Câmera AR desbloqueada!"
+            },
+            ko: {
+                appName: "일본가이드",
+                tagline: "일본 탐험을 위한 최고의 동반자",
+                upgradeTitle: "⭐ 프리미엄으로 업그레이드",
+                upgradeDesc: "AR 카메라 번역기, 오프라인 지도, AI 번역기 등을 잠금 해제하세요!",
+                perMonth: "/월",
+                upgradeNow: "지금 업그레이드",
+                yourRewards: "당신의 보상",
+                emergency: "비상",
+                translate: "번역",
+                transport: "교통",
+                offlineMaps: "오프라인 지도",
+                concierge: "AI 컨시어지",
+                exclusiveDeals: "독점 거래",
+                destinations: "인기 목적지",
+                mustSee: "필수 관광",
+                culture: "문화",
+                foodie: "미식",
+                nature: "자연",
+                beach: "해변",
+                iconic: "상징적",
+                tokyoDesc: "전통 사찰이 있는 현대 대도시",
+                kyotoDesc: "사찰 2,000개가 있는 고대 수도",
+                osakaDesc: "일본의 부엌과 코미디의 수도",
+                hokkaidoDesc: "순수한 자연과 겨울 스포츠",
+                okinawaDesc: "투명한 물의 열대 낙원",
+                fujiDesc: "일본의 신성한 상징",
+                exploreMap: "지도 탐색",
+                food: "음식 및 식당",
+                all: "전체",
+                ramen: "라멘",
+                sushi: "스시",
+                tempura: "텐푸라",
+                streetFood: "길거리 음식",
+                transportGuide: "교통 가이드",
+                jrPass: "JR 패스",
+                jrPassPrice: "¥29,650부터",
+                icCard: "IC 카드",
+                icCardPrice: "보증금 ¥2,000",
+                subway: "지하철 패스",
+                subwayPrice: "¥800/일",
+                bus: "고속버스",
+                busPrice: "¥3,000부터",
+                cultureTips: "문화 팁",
+                bowing: "절",
+                bowingDesc: "약간의 절(15°)이 표준 인사입니다. 더 깊은 절(30-45°)은 더 많은 존중을 표시합니다.",
+                shoes: "신발 벗기",
+                shoesDesc: "집, 사찰, 일부 식당에 들어갈 때 신발을 벗으세요. 높은 바닥을 주의하세요.",
+                quiet: "조용히",
+                quietDesc: "기차와 공공장소에서 작은 소리로 말하세요. 대중교통에서 전화 통화는 권장되지 않습니다.",
+                cash: "현금",
+                cashDesc: "많은 곳이 카드를 받지 않습니다. 현금을 가지고 다니고 7-Eleven ATM을 사용하세요.",
+                tipping: "팁 없음",
+                tippingDesc: "팁은 관행이 아니며 무례로 간주될 수 있습니다. 우수한 서비스는 기본으로 예상됩니다.",
+                emergencyInfo: "비상 정보",
+                police: "경찰",
+                policeDesc: "범죄, 사고 및 비상 상황",
+                ambulance: "구급차/소방",
+                ambulanceDesc: "의료 비상 및 화재",
+                coastguard: "해양경찰",
+                coastguardDesc: "해상 사고 및 익사",
+                touristHotline: "관광 핫라인",
+                touristHotlineDesc: "관광객을 위한 24/7 영어 지원",
+                disasterAlert: "재난 경보:",
+                disasterDesc: "여러 언어로 지진, 쓰나미, 날씨 경보를 받으려면 Safety tips 앱을 다운로드하세요.",
+                offline: "오프라인 상태입니다. 일부 기능이 제한될 수 있습니다.",
+                premiumOnly: "⭐ 프리미엄 기능",
+                subscribeToAccess: "프리미엄 구독($4.99/월)을 신청하여 AR 카메라 번역기를 잠금 해제하세요!",
+                paymentTitle: "결제 완료",
+                payNow: "지금 $4.99 결제",
+                paymentSuccess: "🎉 프리미엄에 오신 것을 환영합니다! AR 카메라 잠금 해제!"
+            },
+            zh: {
+                appName: "日本指南",
+                tagline: "探索日出之国的终极伴侣",
+                upgradeTitle: "⭐ 升级到高级版",
+                upgradeDesc: "解锁AR相机翻译、离线地图、AI翻译及更多！",
+                perMonth: "/月",
+                upgradeNow: "立即升级",
+                yourRewards: "您的奖励",
+                emergency: "紧急",
+                translate: "翻译",
+                transport: "交通",
+                offlineMaps: "离线地图",
+                concierge: "AI礼宾",
+                exclusiveDeals: "独家优惠",
+                destinations: "热门目的地",
+                mustSee: "必看",
+                culture: "文化",
+                foodie: "美食",
+                nature: "自然",
+                beach: "海滩",
+                iconic: "标志性",
+                tokyoDesc: "拥有传统寺庙的现代大都市",
+                kyotoDesc: "拥有2000多座寺庙的古都",
+                osakaDesc: "日本的美食和喜剧之都",
+                hokkaidoDesc: "原始自然和冬季运动",
+                okinawaDesc: "水晶般海水的热带天堂",
+                fujiDesc: "日本的神圣象征",
+                exploreMap: "探索地图",
+                food: "美食与餐饮",
+                all: "全部",
+                ramen: "拉面",
+                sushi: "寿司",
+                tempura: "天妇罗",
+                streetFood: "街头美食",
+                transportGuide: "交通指南",
+                jrPass: "JR通票",
+                jrPassPrice: "起价 ¥29,650",
+                icCard: "IC卡",
+                icCardPrice: "押金 ¥2,000",
+                subway: "地铁通票",
+                subwayPrice: "¥800/天",
+                bus: "高速巴士",
+                busPrice: "起价 ¥3,000",
+                cultureTips: "文化提示",
+                bowing: "鞠躬",
+                bowingDesc: "轻微鞠躬（15°）是标准问候。更深的鞠躬（30-45°）表示更多尊重。",
+                shoes: "脱鞋",
+                shoesDesc: "进入房屋、寺庙和一些餐厅时请脱鞋。注意高起的地板。",
+                quiet: "保持安静",
+                quietDesc: "在火车和公共场所轻声说话。公共交通工具上不建议打电话。",
+                cash: "现金为王",
+                cashDesc: "很多地方不接受卡。携带现金并使用7-Eleven ATM取款。",
+                tipping: "不收小费",
+                tippingDesc: "小费不是习惯，可能被视为粗鲁。优质服务是标准期望。",
+                emergencyInfo: "紧急信息",
+                police: "警察",
+                policeDesc: "用于犯罪、事故和紧急情况",
+                ambulance: "救护车/消防",
+                ambulanceDesc: "用于医疗紧急情况和火灾",
+                coastguard: "海上保安厅",
+                coastguardDesc: "用于海上事故和溺水",
+                touristHotline: "旅游热线",
+                touristHotlineDesc: "为游客提供24/7英语支持",
+                disasterAlert: "灾害警报：",
+                disasterDesc: "下载Safety tips应用程序，获取多种语言的实时地震、海啸和天气警报。",
+                offline: "您处于离线状态。某些功能可能受限。",
+                premiumOnly: "⭐ 高级功能",
+                subscribeToAccess: "订阅高级版（$4.99/月）以解锁AR相机翻译！",
+                paymentTitle: "完成付款",
+                payNow: "立即支付$4.99",
+                paymentSuccess: "🎉 欢迎来到高级版！AR相机已解锁！"
+            }
+        };
+
+        let currentLang = 'en';
+        let isPremium = false;
+        let map;
+        let cameraStream = null;
+        let currentCamera = 'environment';
+        let isFlashOn = false;
+        let deferredPrompt = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Hide splash screen after 2 seconds
+            setTimeout(() => {
+                document.getElementById('splashScreen').classList.add('hidden');
+            }, 2000);
+
+            initMap();
+            populateFood();
+            checkOffline();
+            checkUserStatus();
+            initPWA();
+            checkReviewPrompt();
+            
+            // Service Worker Registration
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('Service Worker registered'))
+                    .catch(err => console.log('Service Worker registration failed'));
+            }
+        });
+
+        // PWA Install Prompt
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installBanner').classList.add('show');
+        });
+
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('User accepted install');
+                    }
+                    deferredPrompt = null;
+                    document.getElementById('installBanner').classList.remove('show');
+                });
+            }
+        }
+
+        function dismissInstall() {
+            document.getElementById('installBanner').classList.remove('show');
+            localStorage.setItem('installDismissed', Date.now());
+        }
+
+        function initPWA() {
+            // Check if already installed
+            if (window.matchMedia('(display-mode: standalone)').matches) {
+                document.getElementById('installBanner').style.display = 'none';
+            }
+        }
+
+        // Share App
+        async function shareApp() {
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: 'JapanGuide - AR Camera Translator',
+                        text: 'Check out this amazing Japan travel app with AR translation!',
+                        url: window.location.href
+                    });
+                } catch (err) {
+                    console.log('Share cancelled');
+                }
+            } else {
+                // Fallback - copy to clipboard
+                navigator.clipboard.writeText(window.location.href);
+                showToast('Link copied to clipboard!', 'success');
+            }
+        }
+
+        // Review Prompt
+        function checkReviewPrompt() {
+            const usageCount = parseInt(localStorage.getItem('usageCount') || '0');
+            localStorage.setItem('usageCount', usageCount + 1);
+            
+            if (usageCount === 5 || usageCount === 20) {
+                setTimeout(() => {
+                    document.getElementById('reviewOverlay').classList.add('show');
+                    document.getElementById('reviewPrompt').classList.add('show');
+                }, 3000);
+            }
+        }
+
+        function closeReview() {
+            document.getElementById('reviewOverlay').classList.remove('show');
+            document.getElementById('reviewPrompt').classList.remove('show');
+        }
+
+        function submitReview() {
+            // Open app store review page
+            window.open('https://apps.apple.com/app/japanguide', '_blank');
+            closeReview();
+            showToast('Thank you for your feedback!', 'success');
+        }
+
+        // Check User Status
+        function checkUserStatus() {
+            isPremium = localStorage.getItem('japanGuidePremium') === 'true';
+            const cameraBtn = document.getElementById('cameraBtn');
+            
+            if (isPremium) {
+                document.getElementById('premiumBanner').style.display = 'none';
+                document.getElementById('premiumBadge').style.display = 'inline-flex';
+                document.getElementById('userStatus').classList.add('premium');
+                document.getElementById('userStatusText').textContent = 'PREMIUM';
+                document.getElementById('userStatusIcon').textContent = '👑';
+                document.getElementById('gamificationSection').style.display = 'block';
+                document.querySelectorAll('.premium-lock').forEach(lock => lock.style.display = 'none');
+                document.querySelectorAll('.action-card').forEach(card => card.classList.remove('premium-locked'));
+                cameraBtn.classList.remove('premium-locked');
+            } else {
+                document.getElementById('translatorLock').style.display = 'flex';
+                document.getElementById('offlineLock').style.display = 'flex';
+                document.getElementById('hokkaidoLock').style.display = 'flex';
+                document.getElementById('okinawaLock').style.display = 'flex';
+                cameraBtn.classList.add('premium-locked');
+            }
+        }
+
+        // Camera Functions
+        async function openCamera() {
+            if (!isPremium) {
+                showToast(translations[currentLang].premiumOnly, 'premium');
+                setTimeout(() => openModal('payment'), 1500);
+                return;
+            }
+
+            const modal = document.getElementById('cameraModal');
+            modal.classList.add('active');
+            
+            try {
+                const constraints = {
+                    video: {
+                        facingMode: currentCamera,
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 }
+                    }
+                };
+                
+                cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+                const video = document.getElementById('cameraVideo');
+                video.srcObject = cameraStream;
+                startAutoScan();
+                
+            } catch (err) {
+                console.error('Error accessing camera:', err);
+                showToast('Camera access denied. Please allow camera permissions.', 'error');
+                closeCamera();
+            }
+        }
+
+        function closeCamera() {
+            const modal = document.getElementById('cameraModal');
+            modal.classList.remove('active');
+            
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            
+            document.getElementById('arOverlay').innerHTML = '';
+        }
+
+        function switchCamera() {
+            currentCamera = currentCamera === 'environment' ? 'user' : 'environment';
+            closeCamera();
+            setTimeout(openCamera, 300);
+        }
+
+        function toggleFlash() {
+            isFlashOn = !isFlashOn;
+            showToast(isFlashOn ? 'Flash ON' : 'Flash OFF', 'success');
+        }
+
+        function captureAndTranslate() {
+            const flash = document.getElementById('flash');
+            flash.classList.add('active');
+            setTimeout(() => flash.classList.remove('active'), 100);
+            
+            showToast(translations[currentLang].processing, 'success');
+            
+            setTimeout(() => {
+                displayARTranslations();
+                showToast(translations[currentLang].translationComplete, 'success');
+            }, 1500);
+        }
+
+        function displayARTranslations() {
+            const overlay = document.getElementById('arOverlay');
+            overlay.innerHTML = '';
+            
+            const mockDetections = [
+                { original: 'ラーメン', translated: 'Ramen', x: 30, y: 40 },
+                { original: '豚骨', translated: 'Pork Bone', x: 60, y: 55 },
+                { original: '味噌', translated: 'Miso', x: 45, y: 70 }
+            ];
+            
+            mockDetections.forEach((detection, index) => {
+                setTimeout(() => {
+                    const box = document.createElement('div');
+                    box.className = 'ar-text-box';
+                    box.style.left = detection.x + '%';
+                    box.style.top = detection.y + '%';
+                    box.innerHTML = `
+                        <div class="ar-original">${detection.original}</div>
+                        <div class="ar-translated">${detection.translated}</div>
+                    `;
+                    overlay.appendChild(box);
+                }, index * 200);
+            });
+        }
+
+        function startAutoScan() {
+            setInterval(() => {
+                if (document.getElementById('cameraModal').classList.contains('active')) {
+                    if (Math.random() > 0.7) {
+                        const overlay = document.getElementById('arOverlay');
+                        if (overlay.children.length < 5) {
+                            const randomTexts = [
+                                { original: '寿司', translated: 'Sushi' },
+                                { original: '天ぷら', translated: 'Tempura' },
+                                { original: '出口', translated: 'Exit' },
+                                { original: '入口', translated: 'Entrance' },
+                                { original: '駅', translated: 'Station' }
+                            ];
+                            const random = randomTexts[Math.floor(Math.random() * randomTexts.length)];
+                            const box = document.createElement('div');
+                            box.className = 'ar-text-box';
+                            box.style.left = (20 + Math.random() * 60) + '%';
+                            box.style.top = (20 + Math.random() * 60) + '%';
+                            box.innerHTML = `
+                                <div class="ar-original">${random.original}</div>
+                                <div class="ar-translated">${random.translated}</div>
+                            `;
+                            overlay.appendChild(box);
+                            setTimeout(() => box.remove(), 5000);
+                        }
+                    }
+                }
+            }, 3000);
+        }
+
+        function changeCameraLang() {
+            const select = document.getElementById('cameraLangSelect');
+            currentLang = select.value;
+            showToast(`Language changed to ${select.options[select.selectedIndex].text}`, 'success');
+        }
+
+        // Language Switcher
+        function changeLang(lang) {
+            currentLang = lang;
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.lang === lang);
+            });
+            
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.dataset.i18n;
+                if (translations[lang][key]) {
+                    el.textContent = translations[lang][key];
+                }
+            });
+            
+            document.getElementById('cameraLangSelect').value = lang;
+        }
+
+        // Premium Feature Access Control
+        function checkPremium(feature) {
+            if (isPremium) {
+                openModal(feature);
+            } else {
+                showToast(translations[currentLang].premiumOnly, 'premium');
+                setTimeout(() => openModal('payment'), 1500);
+            }
+        }
+
+        // Map Initialization
+        function initMap() {
+            map = L.map('map').setView([36.2048, 138.2529], 6);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+
+            const locations = [
+                {name: "Tokyo", coords: [35.6762, 139.6503], type: "city"},
+                {name: "Kyoto", coords: [35.0116, 135.7681], type: "culture"},
+                {name: "Osaka", coords: [34.6937, 135.5023], type: "food"},
+                {name: "Mt. Fuji", coords: [35.3606, 138.7274], type: "nature"},
+                {name: "Sapporo", coords: [43.0618, 141.3545], type: "nature"},
+                {name: "Okinawa", coords: [26.2120, 127.6792], type: "beach"}
+            ];
+
+            locations.forEach(loc => {
+                const colors = {city: 'red', culture: 'purple', food: 'orange', nature: 'green', beach: 'blue'};
+                L.marker(loc.coords, {
+                    icon: L.divIcon({
+                        className: 'custom-marker',
+                        html: `<div style="background:${colors[loc.type]};width:30px;height:30px;border-radius:50%;border:3px solid white;box-shadow:0 2px 5px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;color:white;font-weight:bold;">⛩️</div>`,
+                        iconSize: [30, 30]
+                    })
+                }).addTo(map).bindPopup(`<b>${loc.name}</b><br>Click for details`);
+            });
+        }
+
+        // Food Data
+        const foodData = [
+            {name: "Ichiran Ramen", type: "ramen", location: "Multiple locations", icon: "🍜"},
+            {name: "Sukiyabashi Jiro", type: "sushi", location: "Ginza, Tokyo", icon: "🍣"},
+            {name: "Tempura Kondo", type: "tempura", location: "Ginza, Tokyo", icon: "🍤"},
+            {name: "Takoyaki Juhachiban", type: "street", location: "Osaka", icon: "🐙"},
+            {name: "Ippudo Ramen", type: "ramen", location: "Fukuoka", icon: "🍜"},
+            {name: "Daiwa Sushi", type: "sushi", location: "Tsukiji, Tokyo", icon: "🍣"}
+        ];
+
+        function populateFood(filter = 'all') {
+            const grid = document.getElementById('foodGrid');
+            grid.innerHTML = '';
+            
+            const filtered = filter === 'all' ? foodData : foodData.filter(f => f.type === filter);
+            
+            filtered.forEach(food => {
+                const card = document.createElement('div');
+                card.className = 'food-card';
+                card.innerHTML = `
+                    <div class="food-img">${food.icon}</div>
+                    <div class="food-info">
+                        <div class="food-name">${food.name}</div>
+                        <div class="food-location">📍 ${food.location}</div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function filterFood(type) {
+            document.querySelectorAll('.food-chip').forEach(chip => chip.classList.remove('active'));
+            event.target.classList.add('active');
+            populateFood(type);
+        }
+
+        // Affiliate Marketing
+        function openAffiliate(type) {
+            const links = {
+                jrpas: 'https://www.jrpass.com/?aff=japanguide',
+                iccard: 'https://www.jrpass.com/ic-card?aff=japanguide',
+                hotel: 'https://www.booking.com/japan?aff=japanguide',
+                experience: 'https://www.klook.com/japan?aff=japanguide'
+            };
+            
+            showToast(translations[currentLang].affiliateTracked, 'success');
+            setTimeout(() => {
+                window.open(links[type], '_blank');
+            }, 1000);
+        }
+
+        // Modal Functions
+        function openModal(type) {
+            const modal = document.getElementById('modal');
+            const title = document.getElementById('modalTitle');
+            const body = document.getElementById('modalBody');
+            
+            const t = translations[currentLang];
+            
+            switch(type) {
+                case 'emergency':
+                    title.textContent = 'Emergency';
+                    body.innerHTML = `
+                        <div class="emergency-grid">
+                            <div class="emergency-card">
+                                <div class="emergency-number">110</div>
+                                <div class="emergency-label">${t.police}</div>
+                                <div class="emergency-desc">${t.policeDesc}</div>
+                            </div>
+                            <div class="emergency-card">
+                                <div class="emergency-number">119</div>
+                                <div class="emergency-label">${t.ambulance}</div>
+                                <div class="emergency-desc">${t.ambulanceDesc}</div>
+                            </div>
+                            <div class="emergency-card">
+                                <div class="emergency-number">118</div>
+                                <div class="emergency-label">${t.coastguard}</div>
+                                <div class="emergency-desc">${t.coastguardDesc}</div>
+                            </div>
+                        </div>
+                        <div style="margin-top:20px;padding:15px;background:#fff3cd;border-radius:8px;">
+                            <strong>${t.disasterAlert}</strong> ${t.disasterDesc}
+                        </div>
+                    `;
+                    break;
+                    
+                case 'translate':
+                    title.textContent = 'AI Translator Premium';
+                    body.innerHTML = `
+                        <div class="translator-box" style="margin:-30px;border-radius:0;">
+                            <div class="translator-input-group">
+                                <textarea class="translator-textarea" id="translateInput" placeholder="Type to translate..."></textarea>
+                                <div class="translator-controls">
+                                    <button class="btn btn-primary" onclick="performTranslate()">Translate</button>
+                                    <button class="btn btn-secondary" onclick="speakText()">🔊</button>
+                                </div>
+                                <div id="translateResult" style="background:rgba(255,255,255,0.2);padding:15px;border-radius:8px;min-height:50px;margin-top:10px;"></div>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                    
+                case 'payment':
+                    title.textContent = t.paymentTitle;
+                    body.innerHTML = `
+                        <div class="payment-form">
+                            <div style="background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%); padding: 20px; border-radius: 12px; margin-bottom: 20px; text-align: center;">
+                                <h3 style="margin-bottom: 10px;">⭐ Premium Plan</h3>
+                                <div style="font-size: 2rem; font-weight: 700;">$4.99<span style="font-size: 1rem; color: #666;">/month</span></div>
+                                <p style="margin-top: 10px; font-size: 0.9rem;">Unlock AR Camera, Offline Maps & AI Translator</p>
+                            </div>
+                            <div class="payment-methods">
+                                <div class="payment-method active" onclick="selectPayment(this)">
+                                    <div style="font-size: 1.5rem;">💳</div>
+                                    <div>Card</div>
+                                </div>
+                                <div class="payment-method" onclick="selectPayment(this)">
+                                    <div style="font-size: 1.5rem;">🍎</div>
+                                    <div>Apple Pay</div>
+                                </div>
+                                <div class="payment-method" onclick="selectPayment(this)">
+                                    <div style="font-size: 1.5rem;">🅿️</div>
+                                    <div>PayPal</div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Card Number</label>
+                                <input type="text" placeholder="1234 5678 9012 3456" maxlength="19">
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                                <div class="form-group">
+                                    <label>Expiry Date</label>
+                                    <input type="text" placeholder="MM/YY" maxlength="5">
+                                </div>
+                                <div class="form-group">
+                                    <label>CVV</label>
+                                    <input type="text" placeholder="123" maxlength="3">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Name on Card</label>
+                                <input type="text" placeholder="John Doe">
+                            </div>
+                            <button class="btn-premium" onclick="processPayment()" style="width: 100%; margin-top: 10px;">
+                                ${t.payNow}
+                            </button>
+                            <p style="text-align: center; font-size: 0.8rem; color: #666; margin-top: 15px;">
+                                🔒 Secure payment. Cancel anytime.
+                            </p>
+                        </div>
+                    `;
+                    break;
+                    
+                case 'subscription':
+                    title.textContent = 'Choose Your Plan';
+                    body.innerHTML = `
+                        <div style="display: grid; gap: 15px;">
+                            <div style="border: 2px solid #e0e0e0; border-radius: 12px; padding: 20px; cursor: pointer;" onclick="openModal('payment')">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <div>
+                                        <h3>Monthly</h3>
+                                        <p style="font-size: 0.9rem; color: #666;">$4.99/month</p>
+                                    </div>
+                                    <div style="font-size: 1.5rem;">→</div>
+                                </div>
+                            </div>
+                            <div style="border: 2px solid #FFD700; border-radius: 12px; padding: 20px; cursor: pointer; background: linear-gradient(135deg, rgba(255,215,0,0.1) 0%, rgba(255,165,0,0.1) 100%);" onclick="openModal('payment')">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <div>
+                                        <h3>Annual</h3>
+                                        <p style="font-size: 0.9rem; color: #666;">$39.99/year (Save 33%)</p>
+                                    </div>
+                                    <div style="font-size: 1.5rem;">⭐</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                    
+                case 'transport':
+                    title.textContent = 'Transport Details';
+                    body.innerHTML = `
+                        <div style="display:grid;gap:15px;">
+                            <div style="padding:20px;background:#f8f9fa;border-radius:12px;border-left:4px solid var(--primary);">
+                                <h3>🚄 JR Pass</h3>
+                                <p>Unlimited travel on JR trains for 7, 14, or 21 days.</p>
+                                <strong>Price: ${t.jrPassPrice}</strong>
+                            </div>
+                            <div style="padding:20px;background:#f8f9fa;border-radius:12px;border-left:4px solid #667eea;">
+                                <h3>💳 IC Card</h3>
+                                <p>Rechargeable card for trains, buses, and stores.</p>
+                                <strong>Price: ${t.icCardPrice}</strong>
+                            </div>
+                        </div>
+                    `;
+                    break;
+            }
+            
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        function selectPayment(el) {
+            document.querySelectorAll('.payment-method').forEach(m => m.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        function processPayment() {
+            const btn = document.querySelector('.btn-premium');
+            btn.innerHTML = '<div class="loading"></div> Processing...';
+            
+            setTimeout(() => {
+                localStorage.setItem('japanGuidePremium', 'true');
+                closeModal();
+                showToast(translations[currentLang].paymentSuccess, 'premium');
+                checkUserStatus();
+            }, 2000);
+        }
+
+        function performTranslate() {
+            const input = document.getElementById('translateInput').value;
+            const result = document.getElementById('translateResult');
+            if (input) {
+                result.innerHTML = `<div style="font-size:1.2rem;">${input}</div><div style="margin-top:10px;opacity:0.8;font-size:0.9rem;">Translated</div>`;
+            }
+        }
+
+        function speakText() {
+            const input = document.getElementById('translateInput').value;
+            if (input && 'speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(input);
+                utterance.lang = currentLang === 'zh' ? 'zh-CN' : currentLang === 'ko' ? 'ko-KR' : currentLang;
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        function showDestination(dest) {
+            const details = {
+                tokyo: {name: "Tokyo", desc: "Japan's bustling capital mixing ultramodern skyscrapers with traditional temples.", highlights: ["Senso-ji Temple", "Shibuya Crossing", "Tokyo Tower", "Meiji Shrine"]},
+                kyoto: {name: "Kyoto", desc: "The cultural heart of Japan with over 2,000 temples and shrines.", highlights: ["Fushimi Inari", "Kinkaku-ji", "Arashiyama", "Gion District"]},
+                osaka: {name: "Osaka", desc: "Known for modern architecture, nightlife, and hearty street food.", highlights: ["Osaka Castle", "Dotonbori", "Universal Studios", "Kuromon Market"]},
+                hokkaido: {name: "Hokkaido", desc: "Japan's northern frontier with volcanoes, hot springs, and ski resorts.", highlights: ["Sapporo Snow Festival", "Furano", "Noboribetsu", "Niseko"]},
+                okinawa: {name: "Okinawa", desc: "Subtropical islands with crystal waters and coral reefs.", highlights: ["Churaumi Aquarium", "Shuri Castle", "Ishigaki", "Kerama Islands"]},
+                fuji: {name: "Mt. Fuji", desc: "Japan's highest mountain and UNESCO World Heritage site.", highlights: ["Fifth Station", "Lake Kawaguchi", "Fuji-Q Highland", "Yoshida Trail"]}
+            };
+            
+            const d = details[dest];
+            const modal = document.getElementById('modal');
+            document.getElementById('modalTitle').textContent = d.name;
+            document.getElementById('modalBody').innerHTML = `
+                <p style="font-size:1.1rem;margin-bottom:20px;">${d.desc}</p>
+                <h4 style="margin-bottom:15px;">⭐ Highlights:</h4>
+                <ul style="list-style:none;display:grid;gap:10px;">
+                    ${d.highlights.map(h => `<li style="padding:10px;background:#f8f9fa;border-radius:8px;">📍 ${h}</li>`).join('')}
+                </ul>
+                <button class="btn-premium" style="width: 100%; margin-top: 20px;" onclick="openAffiliate('hotel')">
+                    🏨 Book Hotels in ${d.name}
+                </button>
+            `;
+            modal.classList.add('active');
+        }
+
+        // Toast Notification
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = message;
+            
+            if (type === 'premium') {
+                toast.classList.add('premium');
+                document.getElementById('toastIcon').textContent = '⭐';
+            } else if (type === 'error') {
+                toast.style.background = '#dc3545';
+                document.getElementById('toastIcon').textContent = '✕';
+            } else {
+                toast.classList.remove('premium');
+                toast.style.background = '#333';
+                document.getElementById('toastIcon').textContent = '✓';
+            }
+            
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // Offline Detection
+        function checkOffline() {
+            const indicator = document.getElementById('offlineIndicator');
+            
+            function updateOnlineStatus() {
+                if (navigator.onLine) {
+                    indicator.classList.remove('show');
+                } else {
+                    indicator.classList.add('show');
+                }
+            }
+            
+            window.addEventListener('online', updateOnlineStatus);
+            window.addEventListener('offline', updateOnlineStatus);
+            updateOnlineStatus();
+        }
+
+        // Close modal on outside click
+        document.getElementById('modal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+    </script>
+</body>
+</html>
